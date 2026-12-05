@@ -23,6 +23,7 @@ A minimal, extremely fast-starting launcher for Windows.
   - Stored in `%LOCALAPPDATA%\WinLaunch\usage.tsv` (a text file; deleting it resets the history). For tests, `WINLAUNCH_DATA_DIR` redirects the folder (not in the elevated autostart instance, see [Security](#security)).
 - **Empty field:** shows the placeholder "Search apps …" and below it, under "Frequently used", up to 6 most-used apps (frequency × recency). Without a history the window stays collapsed. The placeholder is drawn by WinLaunch itself: the built-in one (`EM_SETCUEBANNER`) would need comctl32 v6 and slow down the start.
 - **Controls:** ↑/↓ or the mouse select, Enter or a click launches, Esc closes.
+- **Ctrl+1 … Ctrl+8** open the first to eighth visible row directly (top row or numeric keypad); each row shows its shortcut at the right edge. The numbers follow the scrolled list.
 - **Rights:** when WinLaunch runs with admin rights (autostart task), it launches apps through Explorer, so they do **not** inherit those rights.
 
 ## System commands
