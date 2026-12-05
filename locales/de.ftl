@@ -11,6 +11,7 @@ commands-title = Befehle
 custom-commands-title = Eigene Befehle
 custom-commands-error = Fehler in commands.toml: { $details }
 result-kind-application = Anwendung
+row-shortcut = Strg+{ $number }
 result-kind-shortcut = Verknüpfung
 result-kind-custom = Eigener Befehl
 result-kind-calculator = Rechner

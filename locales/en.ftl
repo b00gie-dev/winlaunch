@@ -34,6 +34,11 @@ custom-commands-error = Error in commands.toml: { $details }
 # This one: an installed application (program or Store app).
 result-kind-application = Application
 
+# Grey keyboard shortcut at the right edge of each visible result row: Ctrl plus the
+# row number opens that row. Use the local name of the Ctrl key.
+# $number (number) – the row number, 1 to 8
+row-shortcut = Ctrl+{ $number }
+
 # Label for shortcuts found on the desktop or pinned to the taskbar (they may pass
 # extra arguments to the program).
 # Keep it short (about 12 characters).

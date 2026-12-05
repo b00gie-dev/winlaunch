@@ -771,6 +771,27 @@ unsafe fn ctrl_only() -> bool {
     GetKeyState(VK_CONTROL as i32) < 0 && GetKeyState(VK_MENU as i32) >= 0
 }
 
+/// The row number 1 … MAX_ROWS of a digit key (top row or numeric keypad), if any.
+fn row_shortcut_number(vk: u16) -> Option<usize> {
+    let n = match vk {
+        0x31..=0x39 => vk - 0x30,
+        VK_NUMPAD1..=VK_NUMPAD9 => vk - VK_NUMPAD0,
+        _ => return None,
+    } as usize;
+    (n <= MAX_ROWS).then_some(n)
+}
+
+/// Ctrl+number: opens the `n`-th visible row (1-based), like Enter on it.
+unsafe fn launch_visible_row(n: usize) {
+    let row = with_state(|st| {
+        let row = st.scroll + n - 1;
+        (row < st.results.len()).then_some(row)
+    });
+    if let Some(row) = row {
+        launch_with(Some(row), false);
+    }
+}
+
 /// Ctrl+Backspace: deletes the selection, or the word before the caret.
 unsafe fn delete_word_before_caret() {
     const EM_GETSEL: u32 = 0x00B0;
@@ -1171,6 +1192,22 @@ unsafe fn paint(hwnd: HWND) {
             DeleteObject(brush);
         }
 
+        // Width of the shortcut column: the widest label, "Ctrl+8".
+        SelectObject(mem, s.label_font);
+        let widest = wide(&t_args(
+            "row-shortcut",
+            &[("number", &MAX_ROWS.to_string())],
+        ));
+        let mut measure: RECT = zeroed();
+        DrawTextW(
+            mem,
+            widest.as_ptr(),
+            -1,
+            &mut measure,
+            DT_SINGLELINE | DT_NOPREFIX | DT_CALCRECT,
+        );
+        let shortcut_w = measure.right - measure.left;
+
         for (row, &i) in st.results.iter().enumerate().skip(st.scroll).take(MAX_ROWS) {
             let app = entry(st, i);
             let r = row_rect(st, row);
@@ -1257,13 +1294,30 @@ unsafe fn paint(hwnd: HWND) {
                 Some(Kind::Setting) => &kind_labels[1],
                 Some(Kind::System) => &kind_labels[2],
             });
-            let mut label_rc = RECT {
-                left: r.right - s.icon * 5,
+            // Ctrl+1 … Ctrl+8 at the right edge, the kind of item to its left.
+            SelectObject(mem, s.label_font);
+            SetTextColor(mem, SUBTLE);
+            let shortcut = wide(&t_args(
+                "row-shortcut",
+                &[("number", &(row - st.scroll + 1).to_string())],
+            ));
+            let mut shortcut_rc = RECT {
+                left: r.right - pad - shortcut_w,
                 right: r.right - pad,
                 ..r
             };
-            SelectObject(mem, s.label_font);
-            SetTextColor(mem, SUBTLE);
+            DrawTextW(
+                mem,
+                shortcut.as_ptr(),
+                -1,
+                &mut shortcut_rc,
+                DT_RIGHT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX,
+            );
+            let mut label_rc = RECT {
+                left: shortcut_rc.left - pad - s.icon * 5,
+                right: shortcut_rc.left - pad,
+                ..r
+            };
             DrawTextW(
                 mem,
                 label.as_ptr(),
@@ -1663,6 +1717,11 @@ pub fn run(args: &[String]) {
                     }
                     VK_BACK if ctrl_only() => {
                         delete_word_before_caret();
+                        continue;
+                    }
+                    // Ctrl+1 … Ctrl+8: opens the n-th visible row.
+                    k if ctrl_only() && row_shortcut_number(k).is_some() => {
+                        launch_visible_row(row_shortcut_number(k).unwrap());
                         continue;
                     }
                     _ => {}
